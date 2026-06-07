@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>待办事项</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #a8c0ff 0%, #c8b6ff 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            padding: 30px;
+            text-align: center;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        /* ==================== 添加任务区域 ==================== */
+        .add-task {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .add-task input {
+            flex: 1;
+            min-width: 200px;
+            padding: 14px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .add-task input:focus {
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.2);
+        }
+
+        /* 优先级选择器 */
+        .priority-select {
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .priority-select:focus {
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.2);
+        }
+
+        .add-task button {
+            padding: 14px 24px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        .add-task button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.5);
+        }
+
+        .add-task button:active {
+            transform: translateY(0);
+        }
+
+        /* ==================== 统计区域 ==================== */
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .stats-left {
+            display: flex;
+            justify-content: space-around;
+            flex: 1;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-item .number {
+            font-size: 24px;
+            font-weight: 700;
+            color: #4facfe;
+        }
+
+        .stat-item .label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 2px;
+        }
+
+        .stats-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .clear-completed-btn {
+            padding: 8px 14px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .clear-completed-btn:hover {
+            background: #ff5252;
+            transform: scale(1.05);
+        }
+
+        .clear-completed-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 全部清空按钮 */
+        .clear-all-btn {
+            padding: 8px 14px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .clear-all-btn:hover {
+            background: #c82333;
+            transform: scale(1.05);
+        }
+
+        .clear-all-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ==================== 任务列表区域 ==================== */
+        .todo-list {
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+
+        /* 高优先级样式 */
+        .todo-item.priority-high {
+            border-left-color: #ff4757;
+            background: linear-gradient(90deg, rgba(255, 71, 87, 0.08) 0%, #f8f9fa 100%);
+        }
+
+        /* 中优先级样式 */
+        .todo-item.priority-medium {
+            border-left-color: #ffa502;
+            background: linear-gradient(90deg, rgba(255, 165, 2, 0.08) 0%, #f8f9fa 100%);
+        }
+
+        /* 低优先级样式 */
+        .todo-item.priority-low {
+            border-left-color: #2ed573;
+            background: linear-gradient(90deg, rgba(46, 213, 115, 0.08) 0%, #f8f9fa 100%);
+        }
+
+        .todo-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .todo-item.completed {
+            background: #e8f5e9;
+            opacity: 0.8;
+        }
+
+        .todo-item.completed .task-text {
+            text-decoration: line-through;
+            color: #888;
+        }
+
+        .checkbox {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid #ddd;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .checkbox:hover {
+            border-color: #4facfe;
+        }
+
+        .checkbox.checked {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border-color: #4facfe;
+        }
+
+        .checkbox.checked::after {
+            content: '✓';
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .task-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .task-text {
+            font-size: 16px;
+            color: #333;
+            word-break: break-word;
+        }
+
+        /* 优先级标签 */
+        .priority-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .badge-high {
+            background: rgba(255, 71, 87, 0.15);
+            color: #ff4757;
+        }
+
+        .badge-medium {
+            background: rgba(255, 165, 2, 0.15);
+            color: #ffa502;
+        }
+
+        .badge-low {
+            background: rgba(46, 213, 115, 0.15);
+            color: #2ed573;
+        }
+
+        /* 编辑模式输入框 */
+        .edit-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #4facfe;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            margin-bottom: 6px;
+        }
+
+        .edit-priority-select {
+            padding: 4px 8px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 12px;
+            background: white;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .edit-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .edit-save-btn {
+            padding: 6px 12px;
+            background: #2ed573;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .edit-save-btn:hover {
+            background: #26c466;
+        }
+
+        .edit-cancel-btn {
+            padding: 6px 12px;
+            background: #888;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .edit-cancel-btn:hover {
+            background: #666;
+        }
+
+        /* 操作按钮组 */
+        .task-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .edit-btn {
+            padding: 8px 12px;
+            background: #4facfe;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0;
+            font-size: 13px;
+        }
+
+        .todo-item:hover .edit-btn {
+            opacity: 1;
+        }
+
+        .edit-btn:hover {
+            background: #3d9bfe;
+            transform: scale(1.1);
+        }
+
+        .delete-btn {
+            padding: 8px 12px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0;
+            font-size: 13px;
+        }
+
+        .todo-item:hover .delete-btn {
+            opacity: 1;
+        }
+
+        .delete-btn:hover {
+            background: #ff5252;
+            transform: scale(1.1);
+        }
+
+        /* ==================== 空状态样式 ==================== */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            background: linear-gradient(135deg, #e0e7ff 0%, #f0e6ff 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .empty-state-icon svg {
+            width: 40px;
+            height: 40px;
+            color: #a8c0ff;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            color: #999;
+        }
+
+        /* ==================== 确认对话框样式 ==================== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .modal-overlay.hidden {
+            display: none;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        .modal-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 20px;
+            background: #ffe0e0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-icon svg {
+            width: 30px;
+            height: 30px;
+            color: #ff4757;
+        }
+
+        .modal-content h3 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .modal-content p {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 24px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .modal-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .modal-btn-cancel {
+            background: #e0e0e0;
+            color: #666;
+        }
+
+        .modal-btn-cancel:hover {
+            background: #d0d0d0;
+        }
+
+        .modal-btn-confirm {
+            background: #ff4757;
+            color: white;
+        }
+
+        .modal-btn-confirm:hover {
+            background: #ff3344;
+            transform: scale(1.05);
+        }
+
+        /* ==================== 提示消息样式 ==================== */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 14px;
+            z-index: 1001;
+            opacity: 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success {
+            background: #2ed573;
+        }
+
+        .toast.warning {
+            background: #ffa502;
+        }
+
+        /* ==================== 动画 ==================== */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ==================== 响应式设计 ==================== */
+        @media (max-width: 480px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .add-task {
+                padding: 15px;
+            }
+
+            .add-task button {
+                width: 100%;
+            }
+
+            .todo-item {
+                padding: 12px;
+            }
+
+            .edit-btn,
+            .delete-btn {
+                opacity: 1;
+            }
+
+            .stats {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .stats-left {
+                justify-content: space-between;
+            }
+
+            .stats-buttons {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 我的待办清单</h1>
+            <p>高效管理你的每一天</p>
+        </div>
+
+        <!-- 添加任务区域 -->
+        <div class="add-task">
+            <input type="text" id="taskInput" placeholder="今天要做什么？" />
+            <!-- 优先级选择下拉框 -->
+            <select id="prioritySelect" class="priority-select">
+                <option value="medium">🟡 中优先级</option>
+                <option value="high">🔴 高优先级</option>
+                <option value="low">🟢 低优先级</option>
+            </select>
+            <button id="addBtn">➕ 添加任务</button>
+        </div>
+
+        <!-- 统计区域 -->
+        <div class="stats">
+            <div class="stats-left">
+                <div class="stat-item">
+                    <div class="number" id="totalCount">0</div>
+                    <div class="label">总任务</div>
+                </div>
+                <div class="stat-item">
+                    <div class="number" id="pendingCount">0</div>
+                    <div class="label">未完成</div>
+                </div>
+                <div class="stat-item">
+                    <div class="number" id="completedCount">0</div>
+                    <div class="label">已完成</div>
+                </div>
+            </div>
+            <div class="stats-buttons">
+                <button class="clear-completed-btn" id="clearCompletedBtn" onclick="clearCompleted()">清空已完成</button>
+                <button class="clear-all-btn" id="clearAllBtn" onclick="showClearAllModal()">全部清空</button>
+            </div>
+        </div>
+
+        <!-- 任务列表区域 -->
+        <div class="todo-list" id="todoList">
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                </div>
+                <h3>暂无任务</h3>
+                <p>点击添加按钮创建你的第一个任务吧！</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全部清空确认对话框 -->
+    <div class="modal-overlay hidden" id="clearAllModal">
+        <div class="modal-content">
+            <div class="modal-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <h3>确定要删除所有任务吗？</h3>
+            <p>此操作不可撤销，所有任务数据将被永久删除。</p>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" onclick="hideClearAllModal()">取消</button>
+                <button class="modal-btn modal-btn-confirm" onclick="clearAllTasks()">确认清空</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示消息 -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 本地存储键名
+        const STORAGE_KEY = 'todo_tasks';
+
+        /**
+         * 从本地存储加载任务列表
+         * @returns {Array} 任务数组
+         */
+        function loadTasks() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            return stored ? JSON.parse(stored) : [];
+        }
+
+        /**
+         * 将任务列表保存到本地存储
+         * @param {Array} tasks - 任务数组
+         */
+        function saveTasks(tasks) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        }
+
+        /**
+         * 渲染任务列表
+         * 根据当前任务数据生成HTML并更新页面
+         */
+        function renderTasks() {
+            const tasks = loadTasks();
+            const todoList = document.getElementById('todoList');
+
+            if (tasks.length === 0) {
+                // 空状态显示友好提示
+                todoList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                        </div>
+                        <h3>暂无任务</h3>
+                        <p>点击添加按钮创建你的第一个任务吧！</p>
+                    </div>
+                `;
+            } else {
+                todoList.innerHTML = tasks.map((task, index) => {
+                    const priorityClass = `priority-${task.priority || 'medium'}`;
+                    const badgeClass = `badge-${task.priority || 'medium'}`;
+                    const priorityText = getPriorityText(task.priority);
+
+                    return `
+                        <div class="todo-item ${task.completed ? 'completed' : ''} ${priorityClass}" data-index="${index}">
+                            <div class="checkbox ${task.completed ? 'checked' : ''}" onclick="toggleTask(${index})"></div>
+                            <div class="task-content">
+                                <span class="task-text">${escapeHtml(task.text)}</span>
+                                <span class="priority-badge ${badgeClass}">${priorityText}</span>
+                            </div>
+                            <div class="task-actions">
+                                <button class="edit-btn" onclick="startEdit(${index})">编辑</button>
+                                <button class="delete-btn" onclick="deleteTask(${index})">删除</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            updateStats();
+        }
+
+        /**
+         * 获取优先级显示文本
+         * @param {string} priority - 优先级值
+         * @returns {string} 优先级显示文本
+         */
+        function getPriorityText(priority) {
+            const priorityMap = {
+                'high': '🔴 高',
+                'medium': '🟡 中',
+                'low': '🟢 低'
+            };
+            return priorityMap[priority] || '🟡 中';
+        }
+
+        /**
+         * 转义HTML特殊字符，防止XSS攻击
+         * @param {string} text - 原始文本
+         * @returns {string} 转义后的文本
+         */
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        /**
+         * 更新统计数据
+         * 计算并显示总任务数、未完成数和已完成数
+         */
+        function updateStats() {
+            const tasks = loadTasks();
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const pending = total - completed;
+
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('pendingCount').textContent = pending;
+            document.getElementById('completedCount').textContent = completed;
+            document.getElementById('clearCompletedBtn').disabled = completed === 0;
+            document.getElementById('clearAllBtn').disabled = total === 0;
+        }
+
+        /**
+         * 添加新任务
+         * 获取输入框内容和优先级，验证后添加到任务列表
+         */
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const prioritySelect = document.getElementById('prioritySelect');
+            const text = input.value.trim();
+
+            // 验证：防止空任务提交
+            if (text === '') {
+                showToast('请输入任务内容！', 'warning');
+                input.focus();
+                return;
+            }
+
+            const tasks = loadTasks();
+            tasks.push({
+                text,
+                completed: false,
+                priority: prioritySelect.value
+            });
+            saveTasks(tasks);
+            input.value = '';
+            renderTasks();
+            showToast('任务添加成功！', 'success');
+        }
+
+        /**
+         * 切换任务完成状态
+         * @param {number} index - 任务索引
+         */
+        function toggleTask(index) {
+            const tasks = loadTasks();
+            tasks[index].completed = !tasks[index].completed;
+            saveTasks(tasks);
+            renderTasks();
+        }
+
+        /**
+         * 删除指定任务
+         * @param {number} index - 任务索引
+         */
+        function deleteTask(index) {
+            const tasks = loadTasks();
+            tasks.splice(index, 1);
+            saveTasks(tasks);
+            renderTasks();
+            showToast('任务已删除', 'success');
+        }
+
+        /**
+         * 清空已完成的任务
+         */
+        function clearCompleted() {
+            const tasks = loadTasks();
+            const remaining = tasks.filter(t => !t.completed);
+            saveTasks(remaining);
+            renderTasks();
+            showToast('已清空已完成任务', 'success');
+        }
+
+        /**
+         * 开始编辑任务
+         * 将任务项切换为编辑模式，显示输入框和优先级选择器
+         * @param {number} index - 任务索引
+         */
+        function startEdit(index) {
+            const tasks = loadTasks();
+            const task = tasks[index];
+            const todoList = document.getElementById('todoList');
+
+            // 生成编辑模式的HTML
+            const todoItems = todoList.querySelectorAll('.todo-item');
+            const item = todoItems[index];
+
+            const priorityClass = `priority-${task.priority || 'medium'}`;
+
+            item.innerHTML = `
+                <div class="task-content" style="flex: 1;">
+                    <input type="text" class="edit-input" id="editInput-${index}" value="${escapeHtml(task.text)}" />
+                    <select class="edit-priority-select" id="editPriority-${index}">
+                        <option value="high" ${task.priority === 'high' ? 'selected' : ''}>🔴 高优先级</option>
+                        <option value="medium" ${task.priority === 'medium' ? 'selected' : ''}>🟡 中优先级</option>
+                        <option value="low" ${task.priority === 'low' ? 'selected' : ''}>🟢 低优先级</option>
+                    </select>
+                    <div class="edit-actions">
+                        <button class="edit-save-btn" onclick="saveEdit(${index})">✓ 保存</button>
+                        <button class="edit-cancel-btn" onclick="renderTasks()">✗ 取消</button>
+                    </div>
+                </div>
+            `;
+
+            // 移除完成状态样式，但保留优先级样式
+            item.className = `todo-item ${priorityClass}`;
+
+            // 自动聚焦到输入框
+            setTimeout(() => {
+                const editInput = document.getElementById(`editInput-${index}`);
+                if (editInput) {
+                    editInput.focus();
+                    editInput.select();
+                }
+            }, 100);
+        }
+
+        /**
+         * 保存编辑后的任务
+         * 验证输入内容后更新任务数据
+         * @param {number} index - 任务索引
+         */
+        function saveEdit(index) {
+            const editInput = document.getElementById(`editInput-${index}`);
+            const editPriority = document.getElementById(`editPriority-${index}`);
+
+            const newText = editInput.value.trim();
+            const newPriority = editPriority.value;
+
+            // 验证：防止空任务提交
+            if (newText === '') {
+                showToast('任务内容不能为空！', 'warning');
+                editInput.focus();
+                return;
+            }
+
+            const tasks = loadTasks();
+            tasks[index].text = newText;
+            tasks[index].priority = newPriority;
+            saveTasks(tasks);
+            renderTasks();
+            showToast('任务更新成功！', 'success');
+        }
+
+        /**
+         * 显示全部清空确认对话框
+         */
+        function showClearAllModal() {
+            document.getElementById('clearAllModal').classList.remove('hidden');
+        }
+
+        /**
+         * 隐藏全部清空确认对话框
+         */
+        function hideClearAllModal() {
+            document.getElementById('clearAllModal').classList.add('hidden');
+        }
+
+        /**
+         * 执行全部清空操作
+         * 删除所有任务并显示成功提示
+         */
+        function clearAllTasks() {
+            saveTasks([]);
+            renderTasks();
+            hideClearAllModal();
+            showToast('所有任务已清空', 'success');
+        }
+
+        /**
+         * 显示提示消息
+         * @param {string} message - 提示消息内容
+         * @param {string} type - 提示类型：success、warning
+         */
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type}`;
+
+            // 触发动画
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 10);
+
+            // 3秒后隐藏
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 事件绑定
+        document.getElementById('addBtn').addEventListener('click', addTask);
+        document.getElementById('taskInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTask();
+        });
+
+        // 点击遮罩层关闭对话框
+        document.getElementById('clearAllModal').addEventListener('click', (e) => {
+            if (e.target.id === 'clearAllModal') {
+                hideClearAllModal();
+            }
+        });
+
+        // 初始化渲染
+        renderTasks();
+    </script>
+</body>
+
+</html>
